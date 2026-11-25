@@ -23,9 +23,8 @@ export async function api<T = Record<string, any>>(url: string, init?: RequestIn
 }
 
 const MSG: Record<string, string> = {
-  "subscription-required": "اشتراك الصيدلية غير فعّال. تواصل مع الإدارة لتجديده.",
+  "subscription-required": "اشتراك سوقك غير فعّال. تواصل مع الإدارة لتجديده.",
   "pharmacy-not-approved": "حساب الصيدلية بانتظار موافقة الإدارة.",
-  "warehouse-not-active": "حساب المخزن غير مفعّل حاليًا.",
   unauthorized: "سجّل الدخول أولًا.",
   forbidden: "غير مسموح لك بهذا الإجراء.",
   duplicate: "هذا الاسم أو الاسم المستخدم مسجّل بالفعل.",
@@ -36,7 +35,13 @@ const MSG: Record<string, string> = {
   "file-too-large": "حجم الصورة كبير.",
   "file-type-not-allowed": "نوع الصورة غير مدعوم (JPG أو PNG أو WEBP).",
   "insufficient-stock": "الكمية المتاحة غير كافية.",
-  unavailable: "المنتج غير متاح حاليًا.",
+  unavailable: "أحد المنتجات لم يعد متاحًا بالكمية المطلوبة.",
+  "blocked-drug": "هذا الدواء غير متاح للطلب عبر المنصة.",
+  "name-or-prescription-required": "اكتب اسم الدواء أو أرفق صورة الروشتة.",
+  "cancel-window-closed": "انتهت مهلة الإلغاء (٢٤ ساعة من وقت الطلب).",
+  "already-delivered": "لا يمكن إلغاء طلب تم تسليمه.",
+  "already-cancelled": "الطلب ملغي بالفعل.",
+  "not-found": "لم نجد هذا الطلب.",
   "invalid-transition": "لا يمكن تغيير الحالة بهذه الطريقة.",
   "query-too-short": "اكتب حرفين على الأقل.",
   invalid: "بيانات غير صحيحة. راجع الحقول.",

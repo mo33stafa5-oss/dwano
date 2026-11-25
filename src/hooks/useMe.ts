@@ -4,9 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
 export interface Me {
-  user: { id: string; username: string; role: "admin" | "pharmacy" | "warehouse"; displayName: string } | null;
+  user: { id: string; username: string; role: "admin" | "pharmacy"; displayName: string } | null;
   pharmacy?: { id: string; name: string; status: string; subscription: string; endDate: string | null } | null;
-  warehouse?: { id: string; name: string; status: string } | null;
 }
 
 /** Current server session (cookie). `loading` until the first answer. */

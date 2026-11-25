@@ -20,6 +20,8 @@ interface Order {
   notes: string | null;
   status: "new" | "confirmed" | "delivered" | "cancelled";
   createdAt: string;
+  fromPharmacy?: boolean;
+  commission?: number;
 }
 const LABEL = { new: "جديد", confirmed: "مؤكد", delivered: "تم التسليم", cancelled: "ملغي" } as const;
 const TONE = { new: "bg-sky-50 text-sky-700", confirmed: "bg-brand-mint text-brand-deep", delivered: "bg-emerald-50 text-emerald-700", cancelled: "bg-rose-50 text-rose-700" } as const;
@@ -52,7 +54,7 @@ function Inner() {
 
   return (
     <>
-      <PageHeader title="طلبات سوقك" subtitle="تأكيد الطلب يحجز الكمية من المخزون، وإلغاء الطلب المؤكد يعيدها." />
+      <PageHeader title="طلبات سوقك" subtitle="الكمية تُحجز لحظة الطلب وتعود تلقائيًا عند الإلغاء. المنصة تخصم ٢٠٪ عمولة من كل طلب." />
       <GateNotice error={gate} />
       {orders === null ? (
         <div className="skeleton h-48 !rounded-[1.5rem]" />
@@ -75,6 +77,8 @@ function Inner() {
                 <div className="text-muted sm:col-span-2">{o.address}</div>
                 {o.notes && <div className="text-muted sm:col-span-2">ملاحظات: {o.notes}</div>}
                 <div className="font-black text-brand-deep">الإجمالي {money(o.unitPrice * o.quantity)}</div>
+                {o.status !== "cancelled" && <div className="text-xs font-bold text-muted">عمولة المنصة {money(o.commission ?? 0)} · صافيك {money(o.unitPrice * o.quantity - (o.commission ?? 0))}</div>}
+                {o.fromPharmacy && <div className="text-xs font-extrabold text-amber-700 sm:col-span-2">طلب من صيدلية أخرى</div>}
               </dl>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-navy/5 pt-3">
                 <p className="text-[11px] font-semibold text-muted">{new Date(o.createdAt).toLocaleString("ar-EG")}</p>

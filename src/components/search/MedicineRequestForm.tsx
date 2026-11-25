@@ -85,6 +85,8 @@ export default function MedicineRequestForm({ medicineId, medicineName, district
 
   const onSubmit = async (v: RequestFormValues) => {
     if (lock.current) return;
+    // medicine name and prescription are both optional, but at least one is needed
+    if (!medicineName.trim() && !rx) return setSubmitError("اكتب اسم الدواء بالأعلى، أو ارفع صورة الروشتة إن لم تعرف الاسم.");
     lock.current = true;
     setSubmitError("");
     const district = getDistrict(districtId);
@@ -109,6 +111,8 @@ export default function MedicineRequestForm({ medicineId, medicineName, district
         "prescriptions-not-configured": "رفع الروشتة غير متاح حاليًا. أرسل الطلب بدونها أو حاول لاحقًا.",
         "rate-limited": "محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى.",
         invalid: "راجع بيانات النموذج ثم حاول مرة أخرى.",
+        "blocked-drug": "هذا الدواء غير متاح للطلب عبر المنصة.",
+        "name-or-prescription-required": "اكتب اسم الدواء أو ارفع صورة الروشتة.",
       }[r.error]
     );
     lock.current = false;
@@ -161,7 +165,7 @@ export default function MedicineRequestForm({ medicineId, medicineName, district
             {done.status === "submitted" ? "تم إرسال طلبك إلى فريق دوانو" : "تم حفظ طلبك على جهازك"}
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm font-medium leading-loose text-muted">
-            طلب دواء «{done.medicine.name}». احتفظ برقم المرجع التالي.
+            {done.medicine.name ? `طلب دواء «${done.medicine.name}».` : "طلب بالروشتة المرفقة."} احتفظ برقم المرجع التالي.
           </p>
           <button
             type="button"
@@ -208,13 +212,13 @@ export default function MedicineRequestForm({ medicineId, medicineName, district
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label htmlFor="r-med" className="mb-1.5 block text-xs font-extrabold text-muted">
-                اسم الدواء
+                اسم الدواء <span className="font-semibold">(اختياري)</span>
               </label>
               <div className="relative">
                 <Pill className="pointer-events-none absolute start-4 top-1/2 size-[18px] -translate-y-1/2 text-brand" />
-                <input id="r-med" readOnly value={medicineName} className="field !ps-11 bg-ice font-extrabold" />
+                <input id="r-med" readOnly value={medicineName} placeholder="غير محدد" className="field !ps-11 bg-ice font-extrabold" />
               </div>
-              <p className="mt-1 text-[11px] font-semibold text-muted">يتغيّر تلقائيًا حسب بحثك بالأعلى.</p>
+              <p className="mt-1 text-[11px] font-semibold text-muted">يتغيّر تلقائيًا حسب بحثك بالأعلى. لو مش عارف اسم الدواء اتركه وارفع صورة الروشتة.</p>
             </div>
 
             <div className="relative">
@@ -247,7 +251,7 @@ export default function MedicineRequestForm({ medicineId, medicineName, district
           </div>
 
           <div className="mt-4 rounded-2xl border border-navy/10 bg-ice p-4">
-            <p className="text-sm font-extrabold">صورة الروشتة <span className="font-semibold text-muted">(اختياري)</span></p>
+            <p className="text-sm font-extrabold">صورة الروشتة <span className="font-semibold text-muted">(اختياري إن كتبت اسم الدواء)</span></p>
             <p className="mt-0.5 text-xs font-medium text-muted">JPG أو PNG أو WEBP حتى ٤ ميجابايت. تظهر لفريق دوانو المخوّل فقط. الأدوية التي تُصرف بروشتة لا تُصرف دون التحقق منها.</p>
             {rx && rxUrl ? (
               <div className="mt-3 flex items-center gap-3 rounded-xl border border-navy/10 bg-white p-2">

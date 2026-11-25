@@ -2,10 +2,26 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { ExternalLink, FileImage, Lock, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Download, ExternalLink, FileImage, Lock, MapPin, MessageCircle, Phone } from "lucide-react";
 import { EmptyState, PageHeader, Panel } from "./ui";
 import { useRequests } from "@/hooks/useRequests";
 import { cn } from "@/lib/utils";
+import type { MedicineRequest } from "@/lib/requests";
+
+/** Admin-only export of the loaded requests (UTF-8 with BOM so Excel shows Arabic correctly). Phones stay in the file: handle it as private data. */
+function exportCsv(rows: MedicineRequest[]) {
+  const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const head = ["رقم الطلب", "التاريخ", "الدواء", "الاسم", "الموبايل", "واتساب", "المحافظة", "المنطقة", "العنوان", "الحالة", "روشتة"];
+  const body = rows.map((r) =>
+    [r.id, r.createdAt, r.medicine.name, r.customer.fullName, r.customer.phone, r.customer.whatsapp, r.location.governorate.name, [r.location.district?.name, r.location.area?.name].filter(Boolean).join(" - "), r.location.address, r.workflow ?? "new", r.hasPrescription ? "نعم" : "لا"].map(esc).join(",")
+  );
+  const blob = new Blob(["\uFEFF" + [head.map(esc).join(","), ...body].join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `dwano-requests-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 
 export default function AdminRequests() {
   const { requests, mode, markAllSeen, setWorkflow } = useRequests();
@@ -24,6 +40,13 @@ export default function AdminRequests() {
       <PageHeader
         title="طلبات الأدوية"
         subtitle="الطلبات المرسلة من نموذج «اطلب دواءك»."
+        actions={
+          requests.length > 0 ? (
+            <button type="button" onClick={() => exportCsv(requests)} className="btn-light !py-2 text-xs">
+              <Download className="size-4" /> تصدير CSV ({requests.length.toLocaleString("ar-EG")})
+            </button>
+          ) : undefined
+        }
       />
       {mode === "local" && (
         <div className="mb-5 rounded-2xl bg-amber-50 p-4 text-xs font-semibold leading-relaxed text-amber-800">

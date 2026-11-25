@@ -43,7 +43,7 @@ function Inner() {
   const s = SUB_LABEL[d.state] ?? SUB_LABEL.pending;
   return (
     <>
-      <PageHeader title="اشتراكي" subtitle="حالة الاشتراك الشهري وسجل المدفوعات. التجديد يتم بالتنسيق مع إدارة دوانو." />
+      <PageHeader title="اشتراك سوقك" subtitle="الاشتراك الشهري خاص بقسم مستحضرات التجميل (سوقك) فقط. طلبات الأدوية بعمولة على الطلبات المنفّذة بدون اشتراك." />
       <Panel>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -59,7 +59,7 @@ function Inner() {
           <div><dt className="text-xs font-bold text-muted">بداية الاشتراك</dt><dd className="font-extrabold">{d.startDate ?? "—"}</dd></div>
           <div><dt className="text-xs font-bold text-muted">نهاية الاشتراك</dt><dd className="font-extrabold">{d.endDate ?? "—"}</dd></div>
         </dl>
-        {d.state !== "active" && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-800">ميزات سوقك وبحث المخازن متوقفة حتى تفعيل الاشتراك. بياناتك ومنتجاتك محفوظة.</p>}
+        {d.state !== "active" && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-xs font-bold text-amber-800">ميزات سوقك (عرض المنتجات وإدارة طلباتها) متوقفة حتى تفعيل الاشتراك. طلبات الأدوية لا تتأثر، وبياناتك ومنتجاتك محفوظة.</p>}
       </Panel>
       <Panel title="سجل المدفوعات" className="mt-5">
         {d.payments.length === 0 ? (

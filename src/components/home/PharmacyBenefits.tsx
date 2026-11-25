@@ -141,8 +141,8 @@ export default function PharmacyBenefits() {
                       strokeWidth="2.5"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      initial={{ pathLength: 0 }}
-                      whileInView={{ pathLength: 1 }}
+                      initial={{ pathLength: 0 } as any}
+                      whileInView={{ pathLength: 1 } as any}
                       viewport={{ once: true }}
                       transition={{ duration: 1.8, ease: EASE, delay: 0.3 }}
                     />

@@ -15,7 +15,7 @@ export const itemSchema = z
 export type OpsItem = z.infer<typeof itemSchema>;
 
 /** Status is derived from quantities; `cancelled` is an explicit override. */
-export function deriveStatus(items: { requestedQty: number; fulfilledQty: number }[], cancelled: boolean) {
+export function deriveStatus(items: { requestedQty: number; fulfilledQty: number }[], cancelled: boolean = false) {
   if (cancelled) return "cancelled";
   const req = items.reduce((s, i) => s + i.requestedQty, 0);
   const ful = items.reduce((s, i) => s + i.fulfilledQty, 0);
@@ -37,6 +37,8 @@ export function shapeTx(t: Row, items: Row[]) {
     fulfilledQty: mapped.reduce((s, i) => s + i.fulfilledQty, 0),
     unfulfilledQty: t.status === "cancelled" ? mapped.reduce((s, i) => s + i.requestedQty, 0) : mapped.reduce((s, i) => s + i.remainingQty, 0),
     total: round2(mapped.reduce((s, i) => s + i.total, 0)),
+    commissionRate: Number(t.commission_rate ?? 5),
+    commission: t.status === "cancelled" ? 0 : round2(mapped.reduce((s, i) => s + i.total, 0) * (Number(t.commission_rate ?? 5) / 100)),
   };
 }
 

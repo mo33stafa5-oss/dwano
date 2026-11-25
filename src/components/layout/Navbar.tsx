@@ -8,6 +8,7 @@ import { ChevronDown, LayoutDashboard, Menu, Search, Store, UserRound, X, MapPin
 import Logo from "@/components/shared/Logo";
 import LangSwitch from "@/components/shared/LangSwitch";
 import { useT } from "@/hooks/useT";
+import { useMe } from "@/hooks/useMe";
 import type { TKey } from "@/locales/ar";
 import { cn } from "@/lib/utils";
 import { EASE } from "@/lib/motion";
@@ -52,6 +53,9 @@ function Dropdown({ open, children, className }: { open: boolean; children: Reac
 
 export default function Navbar() {
   const { t } = useT();
+  const { me } = useMe();
+  const role = me?.user?.role;
+  const products = PRODUCTS.filter((p) => (p.href === "/admin" ? role === "admin" : p.href === "/pharmacy" ? role === "pharmacy" : true));
   const pathname = usePathname();
   const isHome = pathname === "/";
   const [scrolled, setScrolled] = useState(false);
@@ -171,7 +175,7 @@ export default function Navbar() {
             </button>
             <div onMouseLeave={() => setMenu(null)}>
               <Dropdown open={menu === "products"} className="start-0 w-80">
-                {PRODUCTS.map((p) => (
+                {products.map((p) => (
                   <Link
                     key={p.href}
                     href={p.href}

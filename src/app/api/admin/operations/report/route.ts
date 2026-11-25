@@ -25,13 +25,14 @@ export async function GET(req: Request) {
               count(*) FILTER (WHERE t.status='pending')::int AS pending,
               count(*) FILTER (WHERE t.status='cancelled')::int AS cancelled,
               COALESCE(sum(v.value) FILTER (WHERE t.status <> 'cancelled'),0) AS value,
+              COALESCE(sum(v.value * t.commission_rate / 100) FILTER (WHERE t.status <> 'cancelled'),0) AS commission,
               COALESCE(sum(v.outstanding) FILTER (WHERE t.status <> 'cancelled'),0)::int AS outstanding
          FROM ops_transactions t JOIN pharmacies p ON p.id = t.pharmacy_id
          LEFT JOIN LATERAL (SELECT sum(fulfilled_qty*unit_price) AS value, sum(requested_qty-fulfilled_qty) AS outstanding FROM ops_items i WHERE i.transaction_id = t.id) v ON true
         WHERE t.tx_date >= CURRENT_DATE - interval '${span}'
         GROUP BY 1 ${byPharmacy ? ", 2" : ""} ORDER BY 1 DESC ${byPharmacy ? ", 2" : ""} LIMIT 500`
     );
-    return ok({ period, rows: rows.map((r) => ({ ...r, value: round2(Number(r.value)) })) });
+    return ok({ period, rows: rows.map((r) => ({ ...r, value: round2(Number(r.value)), commission: round2(Number(r.commission)) })) });
   } catch (e) {
     return handle(e);
   }

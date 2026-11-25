@@ -6,11 +6,12 @@ import { q1, tx } from "@/lib/server/db";
 import { clientIpHash, dbMissing, fail, handle, ok } from "@/lib/server/http";
 import { prescriptionsEnabled, readImageFile, sha256, storePrescription } from "@/lib/server/files";
 import { randomBytes } from "crypto";
+import { isBlockedDrug } from "@/lib/server/souqak";
 
 export const runtime = "nodejs";
 
 const bodySchema = z.object({
-  medicine: z.object({ id: z.string().max(80).optional(), name: z.string().trim().min(1).max(120) }),
+  medicine: z.object({ id: z.string().max(80).optional(), name: z.string().trim().max(120).default("") }).default({ name: "" }),
   customer: z.object({ fullName: z.string(), phone: z.string(), whatsapp: z.string() }),
   location: z.object({
     district: z.object({ id: z.string().max(80) }).optional(),
@@ -44,7 +45,13 @@ export async function POST(req: Request) {
   const cust = requestSchema.safeParse({ ...body.data.customer, address: body.data.location.address });
   if (!cust.success) return fail("invalid-customer");
 
+  const typedName = body.data.medicine.name;
   const file = form.get("prescription");
+  // medicine name and prescription are both optional, but at least one is needed
+  if (!typedName && !(file instanceof File && file.size > 0)) return fail("name-or-prescription-required");
+  // scheduled (controlled) drugs: blocked, never stored or shown anywhere
+  if (typedName && (await isBlockedDrug(typedName))) return fail("blocked-drug", 403);
+  const medicineName = typedName || "غير محدد (روشتة مرفقة)";
   let image: { buf: Buffer; type: "image/jpeg" | "image/png" | "image/webp" } | null = null;
   if (file instanceof File && file.size > 0) {
     if (!prescriptionsEnabled()) return fail("prescriptions-not-configured", 503);
@@ -70,14 +77,14 @@ export async function POST(req: Request) {
       await db.query(
         `INSERT INTO medicine_requests (id, medicine_id, medicine_name, full_name, phone, whatsapp, governorate, district_id, district_name, area_id, area_name, address, lat, lng, accuracy_m, ip_hash)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
-        [id, body.data.medicine.id ?? null, body.data.medicine.name, c.fullName, c.phone, c.whatsapp, governorates[0].nameAr, district?.id ?? null, district?.nameAr ?? null, area?.id ?? null, area?.shortAr ?? null, c.address ?? null, loc.coordinates?.lat ?? null, loc.coordinates?.lng ?? null, loc.coordinates?.accuracyM ? Math.round(loc.coordinates.accuracyM) : null, ipHash]
+        [id, typedName ? body.data.medicine.id ?? null : null, medicineName, c.fullName, c.phone, c.whatsapp, governorates[0].nameAr, district?.id ?? null, district?.nameAr ?? null, area?.id ?? null, area?.shortAr ?? null, c.address ?? null, loc.coordinates?.lat ?? null, loc.coordinates?.lng ?? null, loc.coordinates?.accuracyM ? Math.round(loc.coordinates.accuracyM) : null, ipHash]
       );
       if (image && url) {
         await db.query("INSERT INTO prescriptions (request_id, storage_url, content_type, size_bytes, sha256) VALUES ($1,$2,$3,$4,$5)", [id, url, image.type, image.buf.length, sha256(image.buf)]);
       }
     });
 
-    void notifyTeam({ id, medicine: body.data.medicine.name, name: c.fullName, phone: c.phone, whatsapp: c.whatsapp, where: [governorates[0].nameAr, district?.nameAr, area?.shortAr].filter(Boolean).join(" - "), address: c.address, gps: loc.coordinates, hasRx: Boolean(image) });
+    void notifyTeam({ id, medicine: medicineName, name: c.fullName, phone: c.phone, whatsapp: c.whatsapp, where: [governorates[0].nameAr, district?.nameAr, area?.shortAr].filter(Boolean).join(" - "), address: c.address, gps: loc.coordinates, hasRx: Boolean(image) });
     return ok({ id, createdAt: new Date().toISOString() }, 201);
   } catch (e) {
     return handle(e);

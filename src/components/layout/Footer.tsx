@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Logo from "@/components/shared/Logo";
 import { useT } from "@/hooks/useT";
+import { useMe } from "@/hooks/useMe";
 import type { TKey } from "@/locales/ar";
 
 const COLS: { title: TKey; links: { href: string; key: TKey }[] }[] = [
@@ -36,6 +37,8 @@ const COLS: { title: TKey; links: { href: string; key: TKey }[] }[] = [
 
 export default function Footer() {
   const { t } = useT();
+  const { me } = useMe();
+  const role = me?.user?.role;
   return (
     <footer className="relative overflow-hidden bg-navy-900 text-white">
       <div className="pointer-events-none absolute -top-40 start-1/2 size-[520px] -translate-x-1/2 rounded-full bg-brand/20 blur-[120px]" />
@@ -51,7 +54,7 @@ export default function Footer() {
           <div key={c.title}>
             <h3 className="text-sm font-extrabold text-white">{t(c.title)}</h3>
             <ul className="mt-5 space-y-3">
-              {c.links.map((l) => (
+              {c.links.filter((l) => l.href !== "/pharmacy" || role === "pharmacy").map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="text-sm font-medium text-white/60 transition hover:text-brand-glow">
                     {t(l.key)}

@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { Loader2, Lock } from "lucide-react";
 import { useMe } from "@/hooks/useMe";
 
-type Role = "admin" | "pharmacy" | "warehouse";
+type Role = "admin" | "pharmacy";
 
 /**
  * UI guard only: every API enforces the real permission on the server.

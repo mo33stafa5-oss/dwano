@@ -46,7 +46,6 @@ export default function MedicineRequestExperience() {
   }, [suggestOpen]);
 
   const medicineName = (medicineId ? getMedicine(medicineId)?.nameAr : undefined) ?? committed;
-  const hasQuery = Boolean(committed || medicineId);
 
   return (
     <div className="bg-ice pb-20 pt-28 sm:pt-32">
@@ -158,30 +157,20 @@ export default function MedicineRequestExperience() {
 
         <div className="mt-6" aria-live="polite">
           <AnimatePresence mode="wait">
-            {hasQuery ? (
-              <motion.div key="request" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: EASE }}>
-                <MedicineRequestForm
-                  medicineId={medicineId}
-                  medicineName={medicineName}
-                  districtId={districtId}
-                  areaId={areaId}
-                  onReset={() => {
-                    setQ("");
-                    setCommitted("");
-                    setMedicineId(undefined);
-                    window.history.replaceState(null, "", "/search");
-                  }}
-                />
-              </motion.div>
-            ) : (
-              <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid place-items-center rounded-[2rem] border border-dashed border-navy/15 bg-white/60 px-6 py-20 text-center">
-                <span className="grid size-14 place-items-center rounded-2xl bg-brand-mint text-brand-deep">
-                  <Pill className="size-7" />
-                </span>
-                <h2 className="mt-5 text-xl font-black">ابدأ بكتابة اسم الدواء</h2>
-                <p className="mt-2 max-w-sm text-sm font-medium leading-loose text-muted">اكتب اسم الدواء واضغط «ابحث»، وهيظهر لك نموذج تسجيل طلبك. جرّب «كتافلام» أو «بانادول».</p>
-              </motion.div>
-            )}
+            <motion.div key="request" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: EASE }}>
+              <MedicineRequestForm
+                medicineId={medicineId}
+                medicineName={medicineName}
+                districtId={districtId}
+                areaId={areaId}
+                onReset={() => {
+                  setQ("");
+                  setCommitted("");
+                  setMedicineId(undefined);
+                  window.history.replaceState(null, "", "/search");
+                }}
+              />
+            </motion.div>
           </AnimatePresence>
         </div>
       </div>

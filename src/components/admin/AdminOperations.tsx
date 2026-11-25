@@ -13,10 +13,10 @@ import { cn } from "@/lib/utils";
 
 type Status = "pending" | "partial" | "fulfilled" | "cancelled";
 interface Item { id?: string; productName: string; requestedQty: number; fulfilledQty: number; unitPrice: number; notes?: string | null; remainingQty?: number; total?: number }
-interface Tx { id: string; pharmacyId: string; pharmacyName: string; date: string; status: Status; notes: string | null; items: Item[]; requestedQty: number; fulfilledQty: number; unfulfilledQty: number; total: number }
-interface Kpis { total: number; fulfilled: number; partial: number; pending: number; cancelled: number; value: number; outstanding: number }
+interface Tx { commission?: number; commissionRate?: number; id: string; pharmacyId: string; pharmacyName: string; date: string; status: Status; notes: string | null; items: Item[]; requestedQty: number; fulfilledQty: number; unfulfilledQty: number; total: number }
+interface Kpis { total: number; fulfilled: number; partial: number; pending: number; cancelled: number; value: number; commission: number; outstanding: number }
 interface Ph { id: string; name: string }
-interface ReportRow { bucket: string; pharmacy?: string; transactions: number; fulfilled: number; partial: number; pending: number; cancelled: number; value: number; outstanding: number }
+interface ReportRow { bucket: string; pharmacy?: string; transactions: number; fulfilled: number; partial: number; pending: number; cancelled: number; value: number; commission?: number; outstanding: number }
 
 const ST: Record<Status, [string, string]> = { pending: ["معلّقة", "bg-sky-50 text-sky-700"], partial: ["جزئية", "bg-amber-50 text-amber-700"], fulfilled: ["مكتملة", "bg-brand-mint text-brand-deep"], cancelled: ["ملغاة", "bg-rose-50 text-rose-700"] };
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
@@ -45,7 +45,7 @@ function Inner() {
     const sp = new URLSearchParams();
     Object.entries(filters).forEach(([k, v]) => v && sp.set(k, v));
     const r = await api<{ transactions: Tx[]; kpis: Kpis }>(`/api/admin/operations?${sp}`);
-    setData(r.ok ? r.data : { transactions: [], kpis: { total: 0, fulfilled: 0, partial: 0, pending: 0, cancelled: 0, value: 0, outstanding: 0 } });
+    setData(r.ok ? r.data : { transactions: [], kpis: { total: 0, fulfilled: 0, partial: 0, pending: 0, cancelled: 0, value: 0, commission: 0, outstanding: 0 } });
   }, [filters]);
   useEffect(() => {
     load();
@@ -85,12 +85,13 @@ function Inner() {
             </select>
           </div>
           {k && (
-            <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+            <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-7">
               <StatCard label="إجمالي المعاملات" value={k.total} icon={ListChecks} />
               <StatCard label="مكتملة" value={k.fulfilled} icon={CheckCircle2} />
               <StatCard label="جزئية" value={k.partial} icon={Clock} tone="amber" />
               <StatCard label="معلّقة" value={k.pending} icon={Clock} tone="sky" />
               <StatCard label="القيمة المنفّذة (ج.م)" value={Math.round(k.value)} icon={CircleDollarSign} />
+              <StatCard label="عمولة دوانو (ج.م)" value={Math.round(k.commission ?? 0)} icon={CircleDollarSign} tone="sky" />
               <StatCard label="كميات متبقية" value={k.outstanding} icon={PackageX} tone="rose" />
             </div>
           )}
@@ -123,7 +124,7 @@ function Inner() {
                   </div>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-navy/5 pt-3 text-xs font-bold">
                     <span className="text-muted">مطلوب {t.requestedQty} · منفّذ {t.fulfilledQty} · غير منفّذ {t.unfulfilledQty}</span>
-                    <span className="text-sm font-black text-brand-deep">{money(t.total)}</span>
+                    <span className="text-sm font-black text-brand-deep">{money(t.total)} · عمولة {t.commissionRate ?? 5}% = {money(t.commission ?? 0)}</span>
                     <div className="flex gap-2">
                       <button type="button" onClick={() => setAudit(t)} className="btn-light !py-1 text-xs"><History className="size-3.5" /> السجل</button>
                       {t.status !== "cancelled" && <button type="button" onClick={() => setForm(t)} className="btn-light !py-1 text-xs">تعديل</button>}
@@ -147,6 +148,7 @@ function TxForm({ tx, pharmacies, onClose, onSaved }: { tx: Tx | null; pharmacie
   const [pharmacyId, setPharmacyId] = useState(tx?.pharmacyId ?? "");
   const [date, setDate] = useState(tx?.date ?? today());
   const [notes, setNotes] = useState(tx?.notes ?? "");
+  const [rate, setRate] = useState(tx?.commissionRate ?? 5);
   const [items, setItems] = useState<Item[]>(tx?.items.map((i) => ({ productName: i.productName, requestedQty: i.requestedQty, fulfilledQty: i.fulfilledQty, unitPrice: i.unitPrice })) ?? [blank]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -162,8 +164,8 @@ function TxForm({ tx, pharmacies, onClose, onSaved }: { tx: Tx | null; pharmacie
     setErr("");
     const clean = items.map((i) => ({ productName: i.productName.trim(), requestedQty: i.requestedQty, fulfilledQty: i.fulfilledQty, unitPrice: i.unitPrice }));
     const r = tx
-      ? await api(`/api/admin/operations/${tx.id}`, { method: "PATCH", json: { date, notes, items: clean } })
-      : await api("/api/admin/operations", { method: "POST", json: { pharmacyId, date, notes: notes || undefined, items: clean } });
+      ? await api(`/api/admin/operations/${tx.id}`, { method: "PATCH", json: { date, notes, items: clean, commissionRate: rate } })
+      : await api("/api/admin/operations", { method: "POST", json: { pharmacyId, date, notes: notes || undefined, items: clean, commissionRate: rate } });
     setBusy(false);
     if (r.ok) return onSaved();
     setErr(errMsg(r.error));
@@ -204,7 +206,13 @@ function TxForm({ tx, pharmacies, onClose, onSaved }: { tx: Tx | null; pharmacie
           <label htmlFor="t-notes" className="mb-1 block text-xs font-extrabold text-muted">ملاحظات</label>
           <input id="t-notes" className="field" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
-        <p className="text-sm font-black text-brand-deep">إجمالي القيمة المنفّذة: {money(total)}</p>
+        <div className="flex flex-wrap items-end gap-4">
+          <div className="w-32">
+            <label htmlFor="t-rate" className="mb-1 block text-xs font-extrabold text-muted">نسبة العمولة %</label>
+            <input id="t-rate" type="number" min={0} max={100} step="0.5" dir="ltr" className="field text-start" value={rate} onChange={(e) => setRate(Math.min(100, Math.max(0, Number(e.target.value) || 0)))} />
+          </div>
+          <p className="pb-2 text-sm font-black text-brand-deep">القيمة المنفّذة: {money(total)} · عمولة دوانو: {money(Math.round(total * rate) / 100)}</p>
+        </div>
         <FieldError msg={err} />
         <button type="submit" disabled={busy} className="btn-primary w-full disabled:opacity-70">{busy && <Loader2 className="size-4 animate-spin" />} حفظ</button>
       </form>
@@ -253,10 +261,10 @@ function Report() {
       </div>
       {rows === null ? <div className="skeleton m-4 h-32" /> : rows.length === 0 ? <div className="p-4"><EmptyState title="لا توجد بيانات" text="لا توجد معاملات في هذه الفترة." /></div> : (
         <table className="w-full min-w-[640px] text-xs">
-          <thead className="bg-ice text-muted"><tr>{["الفترة", ...(by ? ["الصيدلية"] : []), "معاملات", "مكتملة", "جزئية", "معلّقة", "ملغاة", "القيمة", "متبقي"].map((h) => <th key={h} className="px-3 py-2.5 text-start font-extrabold">{h}</th>)}</tr></thead>
+          <thead className="bg-ice text-muted"><tr>{["الفترة", ...(by ? ["الصيدلية"] : []), "معاملات", "مكتملة", "جزئية", "معلّقة", "ملغاة", "القيمة", "العمولة", "متبقي"].map((h) => <th key={h} className="px-3 py-2.5 text-start font-extrabold">{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-navy/5">
             {rows.map((r, i) => (
-              <tr key={i}><td className="px-3 py-2 font-bold" dir="ltr">{r.bucket}</td>{by && <td className="px-3 py-2">{r.pharmacy}</td>}<td className="px-3 py-2">{r.transactions}</td><td className="px-3 py-2">{r.fulfilled}</td><td className="px-3 py-2">{r.partial}</td><td className="px-3 py-2">{r.pending}</td><td className="px-3 py-2">{r.cancelled}</td><td className="px-3 py-2 font-black">{money(r.value)}</td><td className="px-3 py-2">{r.outstanding}</td></tr>
+              <tr key={i}><td className="px-3 py-2 font-bold" dir="ltr">{r.bucket}</td>{by && <td className="px-3 py-2">{r.pharmacy}</td>}<td className="px-3 py-2">{r.transactions}</td><td className="px-3 py-2">{r.fulfilled}</td><td className="px-3 py-2">{r.partial}</td><td className="px-3 py-2">{r.pending}</td><td className="px-3 py-2">{r.cancelled}</td><td className="px-3 py-2 font-black">{money(r.value)}</td><td className="px-3 py-2 font-black text-brand-deep">{money(r.commission ?? 0)}</td><td className="px-3 py-2">{r.outstanding}</td></tr>
             ))}
           </tbody>
         </table>

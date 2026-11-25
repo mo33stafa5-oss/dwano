@@ -7,7 +7,7 @@ import { effectiveSub, type SubState } from "./subscription";
 
 export const COOKIE = "dwano_session";
 const MAX_AGE_S = 60 * 60 * 24 * 7;
-export type Role = "admin" | "pharmacy" | "warehouse";
+export type Role = "admin" | "pharmacy";
 
 const secret = () => process.env.SESSION_SECRET || process.env.ADMIN_PASSWORD || "";
 const sign = (s: string) => createHmac("sha256", secret()).update(s).digest("base64url");
@@ -50,14 +50,13 @@ export interface AuthUser {
   role: Role;
   displayName: string;
   pharmacyId: string | null;
-  warehouseId: string | null;
 }
 
 export async function currentUser(req: Request): Promise<AuthUser | null> {
   const uid = readSession(req);
   if (!uid) return null;
-  const r = await q1("SELECT id, username, role, display_name, pharmacy_id, warehouse_id FROM users WHERE id = $1 AND is_active", [uid]);
-  return r ? { id: r.id, username: r.username, role: r.role, displayName: r.display_name ?? r.username, pharmacyId: r.pharmacy_id, warehouseId: r.warehouse_id } : null;
+  const r = await q1("SELECT id, username, role, display_name, pharmacy_id FROM users WHERE id = $1 AND is_active", [uid]);
+  return r ? { id: r.id, username: r.username, role: r.role, displayName: r.display_name ?? r.username, pharmacyId: r.pharmacy_id } : null;
 }
 
 type Guard<T> = { ok: true } & T | { ok: false; res: NextResponse };
@@ -85,14 +84,8 @@ export async function requirePharmacy(req: Request, needSubscription = true): Pr
   if (!g.ok) return g;
   const pharmacy = await q1("SELECT * FROM pharmacies WHERE id = $1", [g.user.pharmacyId]);
   if (!pharmacy) return { ok: false, res: fail("forbidden", 403) };
-const subRow = (await q1(
-  "SELECT status, start_date, end_date FROM pharmacy_subscriptions WHERE pharmacy_id = $1",
-  [pharmacy.id]
-)) as {
-  status: string;
-  start_date: string | null;
-  end_date: string | null;
-} | null;  const sub = effectiveSub(subRow, cairoToday());
+  const subRow = await q1("SELECT status, start_date, end_date FROM pharmacy_subscriptions WHERE pharmacy_id = $1", [pharmacy.id]);
+  const sub = effectiveSub(subRow, cairoToday());
   if (needSubscription) {
     if (pharmacy.status !== "active") return { ok: false, res: fail("pharmacy-not-approved", 403, { pharmacyStatus: pharmacy.status }) };
     if (sub !== "active") return { ok: false, res: fail("subscription-required", 403, { subscription: sub }) };

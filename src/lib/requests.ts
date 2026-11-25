@@ -62,7 +62,7 @@ export type SubmitInput = Omit<MedicineRequest, "id" | "createdAt" | "status" | 
 
 export type SubmitResult =
   | { ok: true; request: MedicineRequest }
-  | { ok: false; error: "prescription-too-large" | "prescription-type" | "prescriptions-not-configured" | "rate-limited" | "invalid" };
+  | { ok: false; error: "prescription-too-large" | "prescription-type" | "prescriptions-not-configured" | "rate-limited" | "invalid" | "blocked-drug" | "name-or-prescription-required" };
 
 const STORE_KEY = "dwano-medicine-requests";
 export const REQUESTS_EVENT = "dwano:requests";
@@ -109,6 +109,9 @@ export async function submitMedicineRequest(input: SubmitInput, prescription?: F
       const req: MedicineRequest = { ...input, id: json.id, createdAt: json.createdAt ?? new Date().toISOString(), status: "submitted", seen: false, hasPrescription: Boolean(prescription) };
       return { ok: true, request: req };
     }
+    // blocked (scheduled) drugs and missing name/prescription are server decisions: never fall back to a local copy
+    if (json.error === "blocked-drug") return { ok: false, error: "blocked-drug" };
+    if (json.error === "name-or-prescription-required") return { ok: false, error: "name-or-prescription-required" };
     if (json.error === "file-too-large") return { ok: false, error: "prescription-too-large" };
     if (json.error === "file-type-not-allowed" || json.error === "file-empty") return { ok: false, error: "prescription-type" };
     if (json.error === "prescriptions-not-configured") return { ok: false, error: "prescriptions-not-configured" };

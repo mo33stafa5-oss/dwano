@@ -46,7 +46,7 @@ function Inner() {
   const s = d.summary;
   return (
     <>
-      <PageHeader title="الاشتراكات" subtitle="الاشتراك الشهري للصيدليات. الإيقاف يمنع ميزات سوقك وبحث المخازن فقط، والبيانات تبقى محفوظة." />
+      <PageHeader title="الاشتراكات" subtitle="اشتراك سوقك (مستحضرات التجميل) فقط. الإيقاف يمنع ميزات سوقك، ولا يؤثر على طلبات الأدوية (بعمولة)، والبيانات تبقى محفوظة." />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="مدفوع (فعّال)" value={s.paid} icon={BadgeCheck} />
         <StatCard label="غير مدفوع" value={s.unpaid} icon={CircleDollarSign} tone="amber" />

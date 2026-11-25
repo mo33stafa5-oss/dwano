@@ -92,7 +92,7 @@ export default function RegisterWizard() {
         </span>
         <h1 className="mt-6 text-3xl font-black">تم استلام طلب التسجيل</h1>
         <p className="mt-3 text-sm font-medium leading-loose text-muted">
-          حسابك «قيد المراجعة». بعد موافقة إدارة دوانو وتفعيل الاشتراك تقدر تدخل بحسابك وتستخدم سوقك والمخازن.
+          حسابك «قيد المراجعة». بعد موافقة إدارة دوانو وتفعيل الاشتراك تقدر تدخل بحسابك وتستخدم سوقك.
         </p>
         <div className="mt-6 grid gap-2 sm:grid-cols-2">
           <Link href="/login" className="btn-primary">

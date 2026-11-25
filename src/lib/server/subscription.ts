@@ -4,7 +4,10 @@ export type SubState = "active" | "pending" | "expired" | "suspended";
  * Effective subscription state, computed from dates on every request (so expiry is automatic):
  *  suspended: admin suspended it · pending: never paid / not started · expired: end date passed · active otherwise
  */
-export function effectiveSub(row: { status: string; start_date: string | null; end_date: string | null } | null, today: string): SubState {
+// Loose row type so raw DB rows (Record<string, any>) are accepted as well as typed objects.
+type SubRow = { status?: any; start_date?: any; end_date?: any };
+
+export function effectiveSub(row: SubRow | null | undefined, today: string): SubState {
   if (!row) return "pending";
   if (row.status === "suspended") return "suspended";
   if (!row.start_date || !row.end_date) return "pending";

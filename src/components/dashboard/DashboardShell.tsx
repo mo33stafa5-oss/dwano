@@ -9,6 +9,7 @@ import {
   Bell,
   Inbox,
   Building2,
+  Ban,
   Boxes,
   ClipboardList,
   CreditCard,
@@ -46,7 +47,7 @@ import { useMe } from "@/hooks/useMe";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-type Kind = "pharmacy" | "admin" | "warehouse";
+type Kind = "pharmacy" | "admin";
 interface Item {
   href: string;
   key: TKey;
@@ -58,7 +59,7 @@ const NAV: Record<Kind, Item[]> = {
   pharmacy: [
     { href: "/pharmacy/souqak", key: "dash.souqak", icon: ShoppingBag },
     { href: "/pharmacy/orders", key: "dash.orders", icon: ClipboardList },
-    { href: "/pharmacy/warehouses", key: "dash.warehouseSearch", icon: Truck },
+    { href: "/pharmacy/market", key: "dash.market", icon: Truck },
     { href: "/pharmacy/subscription", key: "dash.subscription", icon: CreditCard },
     { href: "/pharmacy", key: "dash.overview", icon: LayoutDashboard, demo: true },
     { href: "/pharmacy/inventory", key: "dash.inventory", icon: Package, demo: true },
@@ -72,7 +73,8 @@ const NAV: Record<Kind, Item[]> = {
     { href: "/admin/requests", key: "dash.requests", icon: Inbox },
     { href: "/admin/network", key: "dash.network", icon: Building2 },
     { href: "/admin/subscriptions", key: "dash.subscriptions", icon: CreditCard },
-    { href: "/admin/warehouses", key: "dash.warehouses", icon: Boxes },
+    { href: "/admin/souqak", key: "dash.commissions", icon: Boxes },
+    { href: "/admin/blocked", key: "dash.blocked", icon: Ban },
     { href: "/admin", key: "dash.overview", icon: LayoutDashboard, demo: true },
     { href: "/admin/pharmacies", key: "dash.pharmacies", icon: Building2, demo: true },
     { href: "/admin/medicines", key: "dash.medicines", icon: Pill, demo: true },
@@ -81,7 +83,6 @@ const NAV: Record<Kind, Item[]> = {
     { href: "/admin/reports", key: "dash.reports", icon: FileBarChart2, demo: true },
     { href: "/admin/settings", key: "dash.settings", icon: Settings, demo: true },
   ],
-  warehouse: [{ href: "/warehouse", key: "dash.warehouseMeds", icon: Boxes }],
 };
 
 const NOTIFS: Record<Kind, { id: number; text: string }[]> = {
@@ -90,7 +91,6 @@ const NOTIFS: Record<Kind, { id: number; text: string }[]> = {
     { id: 2, text: "تم عرض ملف صيدليتك ١٢ مرة اليوم (رقم تجريبي)." },
     { id: 3, text: "مرحبًا بك في لوحة دوانو التجريبية." },
   ],
-  warehouse: [{ id: 1, text: "حدّث توافر أدويتك باستمرار حتى تظهر بياناتك للصيدليات بشكل موثوق." }],
   admin: [
     { id: 1, text: "٤ طلبات صيدليات بانتظار المراجعة (تجريبي)." },
     { id: 2, text: "ارتفاع عمليات البحث عن «كتافلام» هذا الأسبوع (تجريبي)." },
@@ -121,7 +121,6 @@ export default function DashboardShell({ kind, children }: { kind: Kind; childre
 
   useEffect(() => {
     if (!hydrated) return;
-    if (kind === "warehouse") return;
     ensureSeed();
     // Dashboards are a frontend demo: open as the matching demo role if nobody is signed in.
     if (!role) signIn(kind === "admin" ? "admin" : "pharmacy");
@@ -150,8 +149,8 @@ export default function DashboardShell({ kind, children }: { kind: Kind; childre
 
   const unread = NOTIFS[kind].filter((n) => !read.includes(n.id)).length + reqUnseen;
   const isActive = (href: string) => (href === `/${kind}` ? pathname === href : pathname.startsWith(href));
-  const title = kind === "warehouse" ? me.me?.user?.displayName ?? "المخزن" : kind === "pharmacy" ? me.me?.pharmacy?.name ?? profileName : "لوحة الإدارة";
-  const roleLabel = kind === "pharmacy" ? "لوحة الصيدلية" : kind === "warehouse" ? "لوحة المخزن" : "الإدارة";
+  const title = kind === "pharmacy" ? me.me?.pharmacy?.name ?? profileName : "لوحة الإدارة";
+  const roleLabel = kind === "pharmacy" ? "لوحة الصيدلية" : "الإدارة";
   const shownName = me.me?.user?.displayName ?? name;
   const isDemoPage = items.find((i) => isActive(i.href))?.demo ?? false;
 

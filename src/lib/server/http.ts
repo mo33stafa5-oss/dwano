@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import type { ZodType } from "zod";
+import type { ZodTypeAny, output } from "zod";
 import { createHash } from "crypto";
 import { dbConfigured } from "./db";
 
@@ -8,7 +8,8 @@ export const fail = (error: string, status = 400, extra: object = {}) => NextRes
 
 export const dbMissing = () => (dbConfigured ? null : fail("db-not-configured", 503));
 
-export async function parseJson<T>(req: Request, schema: ZodType<T>): Promise<{ data: T } | { res: NextResponse }> {
+/** Returns the schema OUTPUT type (after .default()/.transform()), not the input type. */
+export async function parseJson<S extends ZodTypeAny>(req: Request, schema: S): Promise<{ data: output<S> } | { res: NextResponse }> {
   let body: unknown;
   try {
     body = await req.json();
@@ -17,7 +18,7 @@ export async function parseJson<T>(req: Request, schema: ZodType<T>): Promise<{ 
   }
   const r = schema.safeParse(body);
   if (!r.success) return { res: fail("invalid-body", 400, { issues: r.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })) }) };
-  return { data: r.data };
+  return { data: r.data as output<S> };
 }
 
 /** Generic error handler: never leaks internals; maps unique violations to 409. */
