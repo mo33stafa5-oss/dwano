@@ -63,17 +63,17 @@ export default function Coverage() {
                 />
                 <ellipse cx="120" cy="125" rx="55" ry="22" fill="rgba(14,165,233,.12)" stroke="rgba(14,165,233,.3)" />
                 {LINKS.map(([a, b], i) => (
-                  <motion.path
+                  <motion.line
                     key={i}
-                    d={`M${NODES[a].x} ${NODES[a].y} L${NODES[b].x} ${NODES[b].y}`} fill="none"
-                    
-                    
-                    
+                    x1={NODES[a].x}
+                    y1={NODES[a].y}
+                    x2={NODES[b].x}
+                    y2={NODES[b].y}
                     stroke="rgba(0,143,115,.35)"
                     strokeWidth="2"
                     strokeLinecap="round"
-                    initial={{ pathLength: 0 } as any}
-                    whileInView={{ pathLength: 1 } as any}
+                    initial={{ pathLength: 0 } as never}
+                    whileInView={{ pathLength: 1 } as never}
                     viewport={{ once: true, margin: "-20%" }}
                     transition={{ duration: 1.2, delay: 0.2 + i * 0.1, ease: EASE }}
                   />

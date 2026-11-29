@@ -20,8 +20,8 @@ const SCENES = [
           strokeWidth="3"
           strokeLinecap="round"
           strokeDasharray="1 9"
-          initial={{ pathLength: 0 } as any}
-          whileInView={{ pathLength: 1 } as any}
+          initial={{ pathLength: 0 } as never}
+          whileInView={{ pathLength: 1 } as never}
           viewport={{ once: true, margin: "-20%" }}
           transition={{ duration: 2, ease: EASE }}
         />

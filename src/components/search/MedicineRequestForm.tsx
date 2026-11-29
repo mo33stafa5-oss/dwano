@@ -10,6 +10,7 @@ import { getArea, getDistrict, governorates } from "@/data/locations";
 import {
   PRESCRIPTION_MAX_BYTES,
   PRESCRIPTION_TYPES,
+  newClientRequestId,
   requestSchema,
   submitMedicineRequest,
   type Coordinates,
@@ -69,6 +70,7 @@ export default function MedicineRequestForm({ medicineId, medicineName, district
     setRx(f);
   };
   const lock = useRef(false); // synchronous guard against double clicks
+  const clientId = useRef<string | null>(null); // stable across retries, so a retry never creates a duplicate
 
   const shareLocation = () => {
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) return setGeo("unavailable");
@@ -91,7 +93,9 @@ export default function MedicineRequestForm({ medicineId, medicineName, district
     setSubmitError("");
     const district = getDistrict(districtId);
     const area = getArea(areaId);
+    clientId.current ??= newClientRequestId();
     const payload: SubmitInput = {
+      clientId: clientId.current,
       medicine: { id: medicineId, name: medicineName },
       customer: { fullName: v.fullName, phone: v.phone, whatsapp: v.whatsapp },
       location: {
@@ -113,6 +117,8 @@ export default function MedicineRequestForm({ medicineId, medicineName, district
         invalid: "راجع بيانات النموذج ثم حاول مرة أخرى.",
         "blocked-drug": "هذا الدواء غير متاح للطلب عبر المنصة.",
         "name-or-prescription-required": "اكتب اسم الدواء أو ارفع صورة الروشتة.",
+        "server-error": "لم يتم إرسال طلبك. حدث خطأ في الخادم، بياناتك محفوظة في النموذج، حاول مرة أخرى بعد قليل.",
+        network: "لم يتم إرسال طلبك. تعذّر الاتصال بالإنترنت أو بالخادم، بياناتك محفوظة في النموذج، حاول مرة أخرى.",
       }[r.error]
     );
     lock.current = false;
@@ -120,6 +126,7 @@ export default function MedicineRequestForm({ medicineId, medicineName, district
 
   const newRequest = () => {
     lock.current = false;
+    clientId.current = null;
     setDone(null);
     setCoords(null);
     setGeo("idle");
@@ -162,7 +169,7 @@ export default function MedicineRequestForm({ medicineId, medicineName, district
             <CheckCircle2 className="size-9" />
           </motion.span>
           <h2 className="mt-5 text-2xl font-black">
-            {done.status === "submitted" ? "تم إرسال طلبك إلى فريق دوانو" : "تم حفظ طلبك على جهازك"}
+            تم إرسال طلبك إلى فريق دوانو
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm font-medium leading-loose text-muted">
             {done.medicine.name ? `طلب دواء «${done.medicine.name}».` : "طلب بالروشتة المرفقة."} احتفظ برقم المرجع التالي.
@@ -178,11 +185,6 @@ export default function MedicineRequestForm({ medicineId, medicineName, district
             </span>
             {copied ? <Check className="size-4 text-brand" /> : <Copy className="size-4 text-brand" />}
           </button>
-          {done.status === "saved-locally" && (
-            <p className="mx-auto mt-5 max-w-md rounded-2xl bg-amber-50 p-4 text-xs font-semibold leading-relaxed text-amber-800">
-              تم حفظ طلبك على جهازك لكنه لم يصل إلى فريق دوانو، لأن خدمة الإرسال غير مفعّلة حاليًا. احتفظ برقم المرجع وحاول لاحقًا.
-            </p>
-          )}
           <button type="button" onClick={newRequest} className="btn-light mt-6">
             <RotateCcw className="size-4" /> طلب دواء آخر
           </button>

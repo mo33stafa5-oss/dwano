@@ -34,10 +34,11 @@ export default function LoginForm() {
 
   const onSubmit = async (v: Values) => {
     setError("");
-    const r = await api<{ user?: { role: string } }>("/api/auth/login", { method: "POST", json: v });
+    // the login API answers { ok, role } (role at the top level, not nested under `user`)
+    const r = await api<{ role?: string }>("/api/auth/login", { method: "POST", json: v });
     if (!r.ok) return setError(r.status === 401 ? "اسم المستخدم أو كلمة المرور غير صحيحة." : errMsg(r.error));
     // full navigation so the dashboards pick up the new session cookie
-    window.location.assign(safeNext(params.get("next")) ?? HOME[r.data.user?.role ?? ""] ?? "/");
+    window.location.assign(safeNext(params.get("next")) ?? HOME[r.data.role ?? ""] ?? "/");
   };
 
   return (

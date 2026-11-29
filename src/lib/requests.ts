@@ -58,17 +58,22 @@ export interface MedicineRequest {
   hasPrescription?: boolean;
 }
 
-export type SubmitInput = Omit<MedicineRequest, "id" | "createdAt" | "status" | "seen" | "workflow" | "hasPrescription">;
+export type SubmitInput = Omit<MedicineRequest, "id" | "createdAt" | "status" | "seen" | "workflow" | "hasPrescription"> & {
+  /** Client-generated id, reused on retries so a retry can never create a duplicate request. */
+  clientId?: string;
+};
 
 export type SubmitResult =
   | { ok: true; request: MedicineRequest }
-  | { ok: false; error: "prescription-too-large" | "prescription-type" | "prescriptions-not-configured" | "rate-limited" | "invalid" | "blocked-drug" | "name-or-prescription-required" };
+  | { ok: false; error: "prescription-too-large" | "prescription-type" | "prescriptions-not-configured" | "rate-limited" | "invalid" | "blocked-drug" | "name-or-prescription-required" | "server-error" | "network" };
 
 const STORE_KEY = "dwano-medicine-requests";
 export const REQUESTS_EVENT = "dwano:requests";
 
-function localId() {
-  return `DW-L${Date.now().toString(36).toUpperCase().slice(-5)}${Math.random().toString(36).toUpperCase().slice(2, 5)}`;
+/** Request id generated in the browser (same shape the server generates). Reused across retries. */
+export function newClientRequestId() {
+  const rnd = Array.from(crypto.getRandomValues(new Uint8Array(3)), (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+  return `DW-${Date.now().toString(36).toUpperCase().slice(-5)}${rnd}`;
 }
 
 export function loadRequests(): MedicineRequest[] {
@@ -95,32 +100,32 @@ export function markRequestsSeen() {
 
 /**
  * Single submission seam: multipart POST (JSON `data` + optional `prescription` image) to /api/medicine-requests.
- * If the server is unreachable or not configured, the request is kept in this browser only (status "saved-locally").
+ * Success is returned ONLY when the server confirmed the request was stored in PostgreSQL.
+ * Any other outcome is an error: nothing is ever reported as sent when it was not, and the form keeps the customer's data for a retry.
  */
 export async function submitMedicineRequest(input: SubmitInput, prescription?: File | null): Promise<SubmitResult> {
   const endpoint = process.env.NEXT_PUBLIC_REQUEST_ENDPOINT || "/api/medicine-requests";
   const fd = new FormData();
   fd.set("data", JSON.stringify(input));
   if (prescription) fd.set("prescription", prescription);
+  let res: Response;
   try {
-    const res = await fetch(endpoint, { method: "POST", body: fd });
-    const json = (await res.json().catch(() => ({}))) as { ok?: boolean; id?: string; error?: string; createdAt?: string };
-    if (res.ok && json.id) {
-      const req: MedicineRequest = { ...input, id: json.id, createdAt: json.createdAt ?? new Date().toISOString(), status: "submitted", seen: false, hasPrescription: Boolean(prescription) };
-      return { ok: true, request: req };
-    }
-    // blocked (scheduled) drugs and missing name/prescription are server decisions: never fall back to a local copy
-    if (json.error === "blocked-drug") return { ok: false, error: "blocked-drug" };
-    if (json.error === "name-or-prescription-required") return { ok: false, error: "name-or-prescription-required" };
-    if (json.error === "file-too-large") return { ok: false, error: "prescription-too-large" };
-    if (json.error === "file-type-not-allowed" || json.error === "file-empty") return { ok: false, error: "prescription-type" };
-    if (json.error === "prescriptions-not-configured") return { ok: false, error: "prescriptions-not-configured" };
-    if (res.status === 429) return { ok: false, error: "rate-limited" };
-    if (res.status === 400) return { ok: false, error: "invalid" };
+    res = await fetch(endpoint, { method: "POST", body: fd });
   } catch {
-    /* fall through to local copy */
+    return { ok: false, error: "network" };
   }
-  const local: MedicineRequest = { ...input, id: localId(), createdAt: new Date().toISOString(), status: "saved-locally", seen: false, hasPrescription: false };
-  writeRequests([local, ...loadRequests()]);
-  return { ok: true, request: local };
+  const json = (await res.json().catch(() => ({}))) as { ok?: boolean; id?: string; error?: string; createdAt?: string };
+  if (res.ok && json.ok !== false && json.id) {
+    const { clientId: _clientId, ...rest } = input;
+    void _clientId;
+    return { ok: true, request: { ...rest, id: json.id, createdAt: json.createdAt ?? new Date().toISOString(), status: "submitted", seen: false, hasPrescription: Boolean(prescription) } };
+  }
+  if (json.error === "blocked-drug") return { ok: false, error: "blocked-drug" };
+  if (json.error === "name-or-prescription-required") return { ok: false, error: "name-or-prescription-required" };
+  if (json.error === "file-too-large") return { ok: false, error: "prescription-too-large" };
+  if (json.error === "file-type-not-allowed" || json.error === "file-empty") return { ok: false, error: "prescription-type" };
+  if (json.error === "prescriptions-not-configured") return { ok: false, error: "prescriptions-not-configured" };
+  if (res.status === 429) return { ok: false, error: "rate-limited" };
+  if (res.status === 400) return { ok: false, error: "invalid" };
+  return { ok: false, error: "server-error" };
 }

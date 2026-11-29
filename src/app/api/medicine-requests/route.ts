@@ -11,6 +11,7 @@ import { isBlockedDrug } from "@/lib/server/souqak";
 export const runtime = "nodejs";
 
 const bodySchema = z.object({
+  clientId: z.string().regex(/^DW-[A-Z0-9]{8,16}$/).optional(),
   medicine: z.object({ id: z.string().max(80).optional(), name: z.string().trim().max(120).default("") }).default({ name: "" }),
   customer: z.object({ fullName: z.string(), phone: z.string(), whatsapp: z.string() }),
   location: z.object({
@@ -65,7 +66,10 @@ export async function POST(req: Request) {
     const recent = await q1("SELECT count(*) AS n FROM medicine_requests WHERE ip_hash = $1 AND created_at > now() - interval '10 minutes'", [ipHash]);
     if ((recent?.n ?? 0) >= 8) return fail("rate-limited", 429);
 
-    const id = `DW-${Date.now().toString(36).toUpperCase().slice(-5)}${randomBytes(3).toString("hex").toUpperCase()}`;
+    // a retry from the same form reuses the same id: if it already exists, the first attempt was stored, so return it (no duplicate)
+    const id = body.data.clientId ?? `DW-${Date.now().toString(36).toUpperCase().slice(-5)}${randomBytes(3).toString("hex").toUpperCase()}`;
+    const existing = await q1("SELECT id, created_at FROM medicine_requests WHERE id = $1", [id]);
+    if (existing) return ok({ id: existing.id, createdAt: new Date(existing.created_at).toISOString(), duplicate: true }, 200);
     const loc = body.data.location;
     // names come from our own location data, never from the client
     const district = loc.district ? getDistrict(loc.district.id) : undefined;
@@ -76,7 +80,8 @@ export async function POST(req: Request) {
     await tx(async (db) => {
       await db.query(
         `INSERT INTO medicine_requests (id, medicine_id, medicine_name, full_name, phone, whatsapp, governorate, district_id, district_name, area_id, area_name, address, lat, lng, accuracy_m, ip_hash)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+         ON CONFLICT (id) DO NOTHING`,
         [id, typedName ? body.data.medicine.id ?? null : null, medicineName, c.fullName, c.phone, c.whatsapp, governorates[0].nameAr, district?.id ?? null, district?.nameAr ?? null, area?.id ?? null, area?.shortAr ?? null, c.address ?? null, loc.coordinates?.lat ?? null, loc.coordinates?.lng ?? null, loc.coordinates?.accuracyM ? Math.round(loc.coordinates.accuracyM) : null, ipHash]
       );
       if (image && url) {
