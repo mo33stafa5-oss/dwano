@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { CheckCircle2, Clock, Loader2, Lock, Minus, Package, Plus, Search, ShoppingBag, ShoppingCart, Sparkles, Store, Trash2, X } from "lucide-react";
+import { CheckCircle2, Clock, Loader2, Minus, Package, Plus, Search, ShoppingBag, ShoppingCart, Sparkles, Store, Trash2, X } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import { FieldError } from "@/components/shared/ContactForm";
 import { EmptyState } from "@/components/dashboard/ui";
@@ -15,11 +14,25 @@ import { toast } from "@/store/toast";
 import { cn } from "@/lib/utils";
 import CosmeticsShowcase from "./CosmeticsShowcase";
 import PillsParty from "./PillsParty";
+import PharmacyMarket from "@/components/pharmacy/PharmacyMarket";
 import { catLabel, discountPct, isOffer, money, unitPrice, type Product } from "./shared";
 
-/** Souqak: 1) offers (cosmetics + medicines on offer, for customers and pharmacies) 2) animated cosmetics 3) medicines for pharmacies. */
+/** Souqak: one page with tabs — offers, cosmetics, and (pharmacies only) wholesale medicines between pharmacies. */
+type Tab = "offers" | "cosmetics" | "medicines";
 export default function SouqakStore() {
   const hydrated = useHydrated();
+  const { me } = useMe();
+  const isPharmacy = me?.user?.role === "pharmacy";
+  const [tab, setTab] = useState<Tab>("offers");
+  useEffect(() => {
+    const h = window.location.hash.replace("#", "");
+    if (h === "offers" || h === "cosmetics" || h === "medicines") setTab(h);
+  }, []);
+  const pick = (t: Tab) => {
+    setTab(t);
+    window.history.replaceState(null, "", `#${t}`);
+  };
+  const activeTab: Tab = tab === "medicines" && !isPharmacy ? "offers" : tab;
   const lines = useCart((s) => s.lines);
   const count = hydrated ? lines.reduce((n, l) => n + l.quantity, 0) : 0;
   const [offers, setOffers] = useState<Product[] | null>(null);
@@ -53,7 +66,7 @@ export default function SouqakStore() {
           <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-mint text-brand-deep"><ShoppingBag className="size-6" /></span>
           <div>
             <h1 className="text-3xl font-black">سوقك</h1>
-            <p className="mt-1 max-w-xl text-sm font-medium text-muted">عروض ومنتجات عناية وتجميل من صيدليات الفيوم المعتمدة. اطلب وتتواصل معك الصيدلية للتسليم والدفع عند الاستلام.</p>
+            <p className="mt-1 max-w-xl text-sm font-medium text-muted">عروض ومنتجات عناية وتجميل من صيدليات الفيوم المعتمدة. اطلب وسيتواصل معك فريق دوانو لتأكيد الطلب، وتصلك المنتجات من الصيدلية والدفع عند الاستلام.</p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -65,15 +78,24 @@ export default function SouqakStore() {
         </div>
       </div>
 
-      <nav className="mt-5 flex flex-wrap gap-2" aria-label="أقسام سوقك">
-        {[["offers", "العروض"], ["cosmetics", "مستحضرات التجميل"], ["medicines", "الأدوية للصيدليات"]].map(([id, label]) => (
-          <a key={id} href={`#${id}`} className="rounded-full border border-navy/10 bg-white px-4 py-1.5 text-xs font-extrabold text-muted transition hover:text-navy">{label}</a>
+      <div role="tablist" aria-label="أقسام سوقك" className="mt-6 inline-flex max-w-full flex-wrap gap-1.5 rounded-2xl bg-ice p-1.5">
+        {([["offers", "العروض"], ["cosmetics", "مستحضرات التجميل"], ...(isPharmacy ? [["medicines", "الأدوية بالجملة (للصيدليات)"]] : [])] as [Tab, string][]).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === id}
+            onClick={() => pick(id)}
+            className={cn("rounded-xl px-5 py-2 text-sm font-extrabold transition", activeTab === id ? "bg-brand text-white shadow-soft" : "text-muted hover:text-navy")}
+          >
+            {label}
+          </button>
         ))}
-      </nav>
+      </div>
       {error && <p role="alert" className="mt-4 rounded-2xl bg-rose-50 p-4 text-sm font-bold text-rose-700">{error}</p>}
 
       {/* 1 — OFFERS */}
-      <section id="offers" className="mt-8 scroll-mt-28">
+      {activeTab === "offers" && <section id="offers" className="mt-8 scroll-mt-28">
         <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-deep to-brand p-6 text-white sm:p-8">
           <PillsParty />
           <div className="relative">
@@ -93,10 +115,10 @@ export default function SouqakStore() {
             )}
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* 2 — COSMETICS */}
-      <section id="cosmetics" className="mt-14 scroll-mt-28">
+      {activeTab === "cosmetics" && <section id="cosmetics" className="mt-8 scroll-mt-28">
         <h2 className="text-2xl font-black">مستحضرات التجميل والعناية</h2>
         <p className="mt-1 text-sm font-medium text-muted">اضغط على أي منتج صغير ليتقدّم إلى المنتصف.</p>
         <div className="relative mt-4 max-w-md">
@@ -120,36 +142,19 @@ export default function SouqakStore() {
             </>
           )}
         </div>
-      </section>
+      </section>}
 
-      {/* 3 — MEDICINES (pharmacies only) */}
-      <MedicinesForPharmacies />
+      {/* 3 — WHOLESALE MEDICINES (pharmacies only) */}
+      {activeTab === "medicines" && isPharmacy && (
+        <section id="medicines" className="mt-8 scroll-mt-28">
+          <PharmacyMarket />
+        </section>
+      )}
 
       {open && <ProductModal product={open} onClose={() => setOpen(null)} onAdded={() => (setOpen(null), toast("أُضيف إلى السلة.", "success"))} />}
       {cartOpen && <CartModal onClose={() => setCartOpen(false)} onPlaced={() => setOrdersOpen(true)} />}
       {ordersOpen && <OrdersModal onClose={() => setOrdersOpen(false)} />}
     </div>
-  );
-}
-
-function MedicinesForPharmacies() {
-  const { me } = useMe();
-  const isPharmacy = me?.user?.role === "pharmacy";
-  return (
-    <section id="medicines" className="mt-14 scroll-mt-28">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[2rem] border border-navy/[0.07] bg-white p-6 shadow-soft sm:p-8">
-        <div className="max-w-xl">
-          <p className="flex items-center gap-2 text-xs font-extrabold text-brand"><Lock className="size-4" /> للصيدليات فقط</p>
-          <h2 className="mt-1 text-2xl font-black">الأدوية بين الصيدليات</h2>
-          <p className="mt-2 text-sm font-medium leading-loose text-muted">تحتاج كمية من دواء معيّن؟ اطلبها مباشرة من صيدلية أخرى تعرضها في سوقك. هذا القسم لا يظهر للعملاء.</p>
-        </div>
-        {isPharmacy ? (
-          <Link href="/pharmacy/market" className="btn-primary">افتح سوق الأدوية</Link>
-        ) : (
-          <Link href="/login" className="btn-light">سجّل الدخول بحساب صيدلية</Link>
-        )}
-      </div>
-    </section>
   );
 }
 
@@ -161,7 +166,7 @@ function ProductCard({ p, onOpen, light }: { p: Product; onOpen: (p: Product) =>
         <div className="relative grid aspect-[4/3] place-items-center bg-ice">
           {p.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.imageUrl} alt={p.name} loading="lazy" className="size-full object-cover" />
+            <img src={p.imageUrl} alt={p.name} loading="lazy" decoding="async" className="size-full object-cover" />
           ) : (
             <ShoppingBag className="size-10 text-brand/40" />
           )}
@@ -263,7 +268,7 @@ function CartModal({ onClose, onPlaced }: { onClose: () => void; onPlaced: () =>
           <CheckCircle2 className="mx-auto size-12 text-brand" />
           <p className="mt-3 text-lg font-black">تم تسجيل طلبك</p>
           <p className="mt-1 text-sm font-medium text-muted">رقم الطلب: <b dir="ltr" className="font-mono">{done.id}</b> · الإجمالي {money(done.total)}</p>
-          <p className="mx-auto mt-2 max-w-sm text-xs font-semibold leading-relaxed text-muted">ستتواصل معك الصيدلية لتأكيد الطلب. تقدر تلغي الطلب خلال ٢٤ ساعة من «طلباتي».</p>
+          <p className="mx-auto mt-2 max-w-sm text-xs font-semibold leading-relaxed text-muted">سيتواصل معك فريق دوانو لتأكيد الطلب ثم تُرسله الصيدلية إليك. تقدر تلغي الطلب خلال ٢٤ ساعة من «طلباتي».</p>
           <button type="button" onClick={() => (onClose(), onPlaced())} className="btn-primary mt-4">عرض طلباتي</button>
         </div>
       ) : lines.length === 0 ? (

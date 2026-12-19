@@ -3,6 +3,7 @@ import { Cairo, Inter } from "next/font/google";
 import "./globals.css";
 import Toaster from "@/components/shared/Toaster";
 import LangSync from "@/components/shared/LangSync";
+import VisitTracker from "@/components/shared/VisitTracker";
 import ScrollProgress from "@/components/animations/ScrollProgress";
 
 const cairo = Cairo({ subsets: ["arabic", "latin"], variable: "--font-cairo", display: "swap" });
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ar" dir="rtl" className={`${cairo.variable} ${inter.variable}`}>
       <body>
         <LangSync />
+        <VisitTracker />
         <ScrollProgress />
         {children}
         <Toaster />

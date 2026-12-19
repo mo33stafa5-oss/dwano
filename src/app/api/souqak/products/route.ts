@@ -1,6 +1,6 @@
 import { normalizeAr } from "@/lib/search";
 import { cairoToday, q } from "@/lib/server/db";
-import { dbMissing, handle, ok } from "@/lib/server/http";
+import { dbMissing, handle, okCached } from "@/lib/server/http";
 import { productImageUrl } from "@/lib/server/files";
 import { getArea, getDistrict } from "@/data/locations";
 
@@ -32,7 +32,7 @@ export async function GET(req: Request) {
         WHERE ${where} ORDER BY p.created_at DESC LIMIT 120`,
       params
     );
-    return ok({
+    return okCached({
       products: rows.map((r) => ({
         id: r.id, name: r.name, description: r.description, category: r.category, kind: r.kind,
         price: r.price, offerPrice: r.offer_price, quantity: r.quantity, expiryDate: r.expiry_date,

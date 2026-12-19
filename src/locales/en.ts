@@ -80,6 +80,7 @@ export const en: Record<TKey, string> = {
   "dash.profile": "Pharmacy profile",
   "dash.branches": "Branches",
   "dash.analytics": "Analytics",
+  "dash.traffic": "Traffic & analytics",
   "dash.settings": "Settings",
   "dash.pharmacies": "Pharmacies",
   "dash.medicines": "Medicines",
