@@ -79,6 +79,7 @@ export const ar = {
   "dash.profile": "ملف الصيدلية",
   "dash.branches": "الفروع",
   "dash.analytics": "التحليلات",
+  "dash.traffic": "الزيارات والتحليلات",
   "dash.settings": "الإعدادات",
   "dash.pharmacies": "الصيدليات",
   "dash.medicines": "الأدوية",

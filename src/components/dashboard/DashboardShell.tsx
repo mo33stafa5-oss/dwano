@@ -1,5 +1,6 @@
 "use client";
 
+import ErrorBoundary from "@/components/shared/ErrorBoundary";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -15,6 +16,7 @@ import {
   CreditCard,
   ShoppingBag,
   Truck,
+  Activity,
   Wallet,
   ChevronsLeft,
   ChevronsRight,
@@ -69,6 +71,7 @@ const NAV: Record<Kind, Item[]> = {
     { href: "/pharmacy/settings", key: "dash.settings", icon: Settings, demo: true },
   ],
   admin: [
+    { href: "/admin/traffic", key: "dash.traffic", icon: Activity },
     { href: "/admin/operations", key: "dash.operations", icon: Wallet },
     { href: "/admin/requests", key: "dash.requests", icon: Inbox },
     { href: "/admin/network", key: "dash.network", icon: Building2 },
@@ -394,7 +397,7 @@ export default function DashboardShell({ kind, children }: { kind: Kind; childre
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
           {hydrated ? (
             <motion.div key={pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE }}>
-              {children}
+              <ErrorBoundary label="الصفحة">{children}</ErrorBoundary>
             </motion.div>
           ) : (
             <div className="space-y-4">
